@@ -1,4 +1,4 @@
-package com.leksin.app.ui.screens.auth
+package com.leksin.app.ui.viewmodel.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +23,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.leksin.app.ui.components.LeksinPillButton
+import com.leksin.app.ui.screens.auth.ChildOtpScreen
+import com.leksin.app.ui.screens.auth.ParentLoginScreen
+import com.leksin.app.ui.screens.auth.ParentRegisterScreen
+import com.leksin.app.ui.screens.auth.RoleSelectionScreen
+import com.leksin.app.ui.screens.auth.UserRole
 import com.leksin.app.ui.screens.child.ChildMainScreen
 import com.leksin.app.ui.theme.LeksinPrimary
 import com.leksin.app.ui.theme.Spacing
@@ -28,21 +35,11 @@ import com.leksin.app.ui.theme.Spacing
 @Composable
 fun AuthFlow(
     modifier: Modifier = Modifier,
-    onAuthSuccess: ((role: String, username: String) -> Unit)? = null
+    viewModel: AuthViewModel,
 ) {
-    val context = LocalContext.current.applicationContext
-    val viewModel: AuthViewModel = viewModel(
-        factory = remember {
-            object : ViewModelProvider.Factory {
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    @Suppress("UNCHECKED_CAST")
-                    return AuthViewModel(context) as T
-                }
-            }
-        }
-    )
+    val uiState by viewModel.uiState.collectAsState()
 
-    when (val state = viewModel.currentScreen) {
+    when (val state = uiState.currentScreen) {
         is AuthScreenState.RoleSelection -> {
             RoleSelectionScreen(
                 modifier = modifier,
@@ -58,8 +55,8 @@ fun AuthFlow(
         is AuthScreenState.ParentLogin -> {
             ParentLoginScreen(
                 modifier = modifier,
-                isLoading = viewModel.isLoading,
-                errorMessage = viewModel.errorMessage,
+                isLoading = uiState.isLoading,
+                errorMessage = uiState.errorMessage,
                 onBackClick = { viewModel.navigateTo(AuthScreenState.RoleSelection) },
                 onNavigateToRegister = { viewModel.navigateTo(AuthScreenState.ParentRegister) },
                 onLoginClick = { username, password ->
@@ -71,8 +68,8 @@ fun AuthFlow(
         is AuthScreenState.ParentRegister -> {
             ParentRegisterScreen(
                 modifier = modifier,
-                isLoading = viewModel.isLoading,
-                errorMessage = viewModel.errorMessage,
+                isLoading = uiState.isLoading,
+                errorMessage = uiState.errorMessage,
                 onBackClick = { viewModel.navigateTo(AuthScreenState.ParentLogin) },
                 onNavigateToLogin = { viewModel.navigateTo(AuthScreenState.ParentLogin) },
                 onRegisterClick = { username, email, password ->
@@ -84,9 +81,9 @@ fun AuthFlow(
         is AuthScreenState.ChildOtp -> {
             ChildOtpScreen(
                 modifier = modifier,
-                isLoading = viewModel.isLoading,
-                otpSent = viewModel.otpSent,
-                errorMessage = viewModel.errorMessage,
+                isLoading = uiState.isLoading,
+                otpSent = uiState.otpSent,
+                errorMessage = uiState.errorMessage,
                 onBackClick = { viewModel.navigateTo(AuthScreenState.RoleSelection) },
                 onRequestOtpClick = { parentUsername, nickname ->
                     viewModel.requestChildOtp(parentUsername, nickname)
@@ -98,8 +95,6 @@ fun AuthFlow(
         }
 
         is AuthScreenState.Success -> {
-            onAuthSuccess?.invoke(state.role, state.username)
-
             if (state.role.equals("CHILD", ignoreCase = true)) {
                 ChildMainScreen(
                     modifier = modifier,
@@ -139,7 +134,7 @@ fun AuthFlow(
                         Spacer(modifier = Modifier.height(32.dp))
                         LeksinPillButton(
                             text = "Keluar / Kembali",
-                            onClick = { viewModel.navigateTo(AuthScreenState.RoleSelection) }
+                            onClick = { viewModel.logout() },
                         )
                     }
                 }

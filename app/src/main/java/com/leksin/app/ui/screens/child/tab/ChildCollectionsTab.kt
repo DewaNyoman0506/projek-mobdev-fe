@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.leksin.app.R
 import com.leksin.app.ui.theme.LeksinPrimary
 import com.leksin.app.ui.theme.Spacing
+import androidx.core.content.edit
 
 data class CatCollectionItem(
     val stageId: String,
@@ -58,7 +59,7 @@ object CatCollectionPrefs {
 
     fun unlockStage(context: Context, stageId: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("unlocked_$stageId", true).apply()
+        prefs.edit { putBoolean("unlocked_$stageId", true) }
     }
 }
 

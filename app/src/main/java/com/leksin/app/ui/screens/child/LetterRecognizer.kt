@@ -1,11 +1,13 @@
 package com.leksin.app.ui.screens.child
 
+import android.content.ContentValues.TAG
 import android.graphics.Bitmap
+import android.util.Log
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import kotlin.math.min
 
 /**
@@ -16,7 +18,7 @@ interface LetterRecognizer {
 }
 
 class MlKitLetterRecognizer : LetterRecognizer {
-    override suspend fun recognize(bitmap: Bitmap): Char? = suspendCoroutine { cont ->
+    override suspend fun recognize(bitmap: Bitmap): Char? = suspendCancellableCoroutine { cont ->
         try {
             // Crop region untuk frame huruf.
             val croppedBitmap = cropCenterSquare(bitmap)
@@ -48,6 +50,7 @@ class MlKitLetterRecognizer : LetterRecognizer {
                     cont.resume(null)
                 }
         } catch (e: Exception) {
+            Log.e(TAG, "An unexpected error happened when recognizing text", e)
             cont.resume(null)
         }
     }
@@ -60,7 +63,8 @@ class MlKitLetterRecognizer : LetterRecognizer {
         val y = (height - size) / 2
         return try {
             Bitmap.createBitmap(bitmap, x, y, size, size)
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, e.message, e)
             bitmap
         }
     }

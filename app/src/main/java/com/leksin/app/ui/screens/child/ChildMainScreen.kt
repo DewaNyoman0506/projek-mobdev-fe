@@ -3,164 +3,142 @@ package com.leksin.app.ui.screens.child
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.platform.LocalContext
-import com.leksin.app.data.local.GameStageCatalog
-import com.leksin.app.domain.model.game.GameStageDefinition
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.leksin.app.domain.model.game.GameStage
 import com.leksin.app.domain.model.game.GameType
 import com.leksin.app.ui.components.LeksinNavItem
 import com.leksin.app.ui.components.LeksinNavigationBar
+import com.leksin.app.ui.viewmodel.game.GameStageViewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import com.leksin.app.ui.screens.child.game.ChildGameStageScreen
-import com.leksin.app.ui.screens.child.game.ChildLevelSelectionScreen
 import com.leksin.app.ui.screens.child.game.ScanLetterScreen
+import com.leksin.app.ui.screens.child.tab.CatCollectionPrefs
 import com.leksin.app.ui.screens.child.tab.ChildCollectionsTab
 import com.leksin.app.ui.screens.child.tab.ChildHomeTab
 import com.leksin.app.ui.screens.child.tab.ChildSettingsTab
 import com.leksin.app.ui.screens.child.tab.ChildStreaksTab
-import com.leksin.app.ui.viewmodel.child.ChildGameViewModel
 
 @Composable
 fun ChildMainScreen(
     modifier: Modifier = Modifier,
     onStartGameSession: (String) -> Unit = {},
     onLogoutClick: () -> Unit = {},
-    gameViewModel: ChildGameViewModel = hiltViewModel(),
+    viewModel: GameStageViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
-    val catalog = remember(context) {
-        GameStageCatalog(context)
-    }
+    val uiState by viewModel.uiState.collectAsState()
 
-    var selectedTab by remember {
-        mutableIntStateOf(0)
-    }
-
+    var selectedTab by remember { mutableIntStateOf(0) }
     var selectedGameType by remember {
-        mutableStateOf(GameType.WORD_SCRAMBLE)
+        mutableStateOf<GameType?>(null)
     }
-
-    var showLevelSelection by remember {
-        mutableStateOf(false)
-    }
-
     var selectedStage by remember {
-        mutableStateOf<GameStageDefinition?>(null)
+        mutableStateOf<GameStage?>(null)
     }
 
-    val stages = remember(selectedGameType) {
-        catalog.getStages(selectedGameType)
+    LaunchedEffect(selectedGameType) {
+        selectedGameType?.let(viewModel::loadStages)
     }
 
     val navItems = listOf(
         LeksinNavItem("Home", Icons.Filled.Home),
         LeksinNavItem("Collections", Icons.AutoMirrored.Filled.List),
         LeksinNavItem("Streaks", Icons.Filled.DateRange),
-        LeksinNavItem("Settings", Icons.Filled.Settings),
+        LeksinNavItem("Settings", Icons.Filled.Settings)
     )
 
     when {
-        showLevelSelection -> {
+        selectedStage != null -> {
+            val stage = selectedStage!!
+
+            when (stage.gameType) {
+                GameType.WORD_SCRAMBLE -> {
+                    ChildGameStageScreen(
+                        stage = stage,
+                        modifier = modifier,
+                        onBackClick = {
+                            selectedStage = null
+                        }
+                    )
+                }
+
+                GameType.HANDWRITING -> {
+                    ScanLetterScreen(
+                        modifier = modifier,
+                        expectedLetter = stage.targetWord.firstOrNull(),
+                        instruction = stage.instruction,
+                        onBackClick = {
+                            selectedStage = null
+                        },
+                        onCorrect = {
+                            CatCollectionPrefs.unlockStage(
+                                context,
+                                "HANDWRITING_${stage.label}"
+                            )
+                            StreakManager.recordDailyActivity(context)
+                        }
+                    )
+                }
+            }
+        }
+
+        selectedGameType != null -> {
             ChildLevelSelectionScreen(
-                stages = stages,
-                modifier = modifier,
+                gameType = selectedGameType!!,
+                stages = uiState.stages,
+                isLoading = uiState.isLoading,
+                errorMessage = uiState.errorMessage,
+                onRetry = {
+                    viewModel.retry(selectedGameType!!)
+                },
                 onBackClick = {
-                    showLevelSelection = false
+                    selectedGameType = null
                 },
                 onStageSelected = { stage ->
-                    if (!stage.isUnlocked) return@ChildLevelSelectionScreen
-
                     selectedStage = stage
-                    showLevelSelection = false
-                    onStartGameSession(stage.stageId)
+                    onStartGameSession(stage.id)
                 },
-            )
-        }
-
-        selectedStage != null &&
-                selectedGameType == GameType.WORD_SCRAMBLE -> {
-            val stage = selectedStage!!
-
-            ChildGameStageScreen(
-                stage = stage,
-                modifier = modifier,
-                onBackClick = {
-                    selectedStage = null
-                },
-                onSessionFinished = { level, duration, attempts, stars, completed ->
-                    gameViewModel.recordSession(
-                        gameType = GameType.WORD_SCRAMBLE,
-                        level = level,
-                        durationSeconds = duration,
-                        attempts = attempts,
-                        starsEarned = stars,
-                        completed = completed,
-                    )
-                },
-            )
-        }
-
-        selectedStage != null &&
-                selectedGameType == GameType.HANDWRITING -> {
-            val stage = selectedStage!!
-
-            ScanLetterScreen(
-                stage = stage,
-                modifier = modifier,
-                onBackClick = {
-                    selectedStage = null
-                },
-                onSessionFinished = { level, duration, attempts, stars, completed ->
-                    gameViewModel.recordSession(
-                        gameType = GameType.HANDWRITING,
-                        level = level,
-                        durationSeconds = duration,
-                        attempts = attempts,
-                        starsEarned = stars,
-                        completed = completed,
-                    )
-                },
+                modifier = modifier
             )
         }
 
         else -> {
             Column(
-                modifier = modifier.fillMaxSize(),
+                modifier = modifier.fillMaxSize()
             ) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxSize(),
+                        .fillMaxSize()
                 ) {
                     when (selectedTab) {
                         0 -> ChildHomeTab(
                             onPlayClick = {
                                 selectedGameType = GameType.WORD_SCRAMBLE
-                                showLevelSelection = true
                             },
                             onScanClick = {
                                 selectedGameType = GameType.HANDWRITING
-                                showLevelSelection = true
-                            },
+                            }
                         )
 
                         1 -> ChildCollectionsTab()
-
                         2 -> ChildStreaksTab()
-
                         3 -> ChildSettingsTab(
-                            onLogoutClick = onLogoutClick,
+                            onLogoutClick = onLogoutClick
                         )
                     }
                 }
@@ -168,9 +146,7 @@ fun ChildMainScreen(
                 LeksinNavigationBar(
                     items = navItems,
                     selectedIndex = selectedTab,
-                    onSelect = {
-                        selectedTab = it
-                    },
+                    onSelect = { selectedTab = it }
                 )
             }
         }

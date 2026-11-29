@@ -229,23 +229,15 @@ class AuthViewModel @Inject constructor(
 
     fun logout() {
         execute {
-            when (val result = authRepository.logout()) {
-                is AppResult.Success -> {
-                    _uiState.value = AuthUiState()
-                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
-                }
+            authRepository.logout()
 
-                is AppResult.Error -> {
-                    _uiState.value = AuthUiState()
-                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
-                }
-
-                is AppResult.Exception -> {
-                    _uiState.value = AuthUiState()
-                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
-                }
-            }
+            _uiState.value = AuthUiState()
+            navigationChannel.send(AuthNavigationEvent.RoleSelection)
         }
+    }
+
+    fun getCurrentRole(): String? {
+        return authRepository.getCurrentRole()
     }
 
     private fun execute(block: suspend () -> Unit) {
@@ -261,10 +253,14 @@ class AuthViewModel @Inject constructor(
 
             try {
                 block()
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 showError(exception.message ?: "Terjadi kesalahan.")
             } finally {
-                _uiState.update { it.copy(isLoading = false) }
+                _uiState.update {
+                    it.copy(isLoading = false)
+                }
             }
         }
     }

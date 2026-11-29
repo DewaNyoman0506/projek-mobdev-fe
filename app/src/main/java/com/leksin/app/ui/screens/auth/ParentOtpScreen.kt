@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,13 @@ fun ParentOtpScreen(
     var otpCode by remember { mutableStateOf("") }
     var newEmail by remember(registeredEmail) { mutableStateOf(registeredEmail) }
     var isChangingEmail by remember { mutableStateOf(false) }
-    var localMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(emailChangeMessage) {
+        if (emailChangeMessage != null) {
+            isChangingEmail = false
+            otpCode = ""
+        }
+    }
 
     LeksinAuthContainer(modifier = modifier) {
         LeksinHeaderTitle(
@@ -69,12 +76,7 @@ fun ParentOtpScreen(
             LeksinPillButton(
                 text = if (isLoading) "Menyimpan..." else "Simpan Email",
                 enabled = !isLoading && newEmail.isNotBlank(),
-                onClick = {
-                    localMessage = null
-                    onChangeEmailClick(newEmail)
-                    isChangingEmail = false
-                    otpCode = ""
-                }
+                onClick = { onChangeEmailClick(newEmail) }
             )
 
             Spacer(Modifier.height(Spacing.md))
@@ -125,19 +127,20 @@ fun ParentOtpScreen(
                 text = "Email salah? Ubah alamat email",
                 modifier = Modifier.clickable(
                     enabled = !isLoading,
-                    onClick = {
-                        isChangingEmail = true
-                        localMessage = null
-                    }
+                    onClick = { isChangingEmail = true },
                 ),
                 color = LeksinPrimary,
                 fontWeight = FontWeight.Bold
             )
         }
 
-        localMessage?.let {
+        emailChangeMessage?.let { message ->
             Spacer(Modifier.height(Spacing.sm))
-            Text(it, color = MaterialTheme.colorScheme.primary)
+
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

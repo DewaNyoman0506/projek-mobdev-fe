@@ -1,148 +1,189 @@
 package com.leksin.app.ui.viewmodel.auth
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.leksin.app.domain.common.AppResult
 import com.leksin.app.domain.repository.AuthRepository
 import com.leksin.app.domain.repository.ChildAuthRepository
 import com.leksin.app.domain.repository.ParentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val parentRepository: ParentRepository,
     private val childAuthRepository: ChildAuthRepository,
-    private val authRepository: AuthRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
-    val currentScreen: AuthScreenState
-        get() = _uiState.value.currentScreen
-
-    val isLoading: Boolean
-        get() = _uiState.value.isLoading
-
-    val errorMessage: String?
-        get() = _uiState.value.errorMessage
-
-    val otpSent: Boolean
-        get() = _uiState.value.otpSent
-
-    fun navigateTo(screen: AuthScreenState) {
-        _uiState.update {
-            it.copy(
-                currentScreen = screen,
-                errorMessage = null,
-            )
-        }
-    }
-
-    fun loginParent(username: String, password: String) {
-        viewModelScope.launch {
-            setLoading(true)
-
-            when (val result = parentRepository.login(username, password)) {
-                is AppResult.Success -> {
-                    showAuthenticatedUser(result.data.role, result.data.username)
-                }
-
-                is AppResult.Error -> {
-                    showError(result.message)
-                }
-
-                is AppResult.Exception -> {
-                    showError(result.message)
-                }
-            }
-        }
-    }
+    private val navigationChannel = Channel<AuthNavigationEvent>(Channel.BUFFERED)
+    val navigationEvents = navigationChannel.receiveAsFlow()
 
     fun registerParent(
         username: String,
         email: String,
-        password: String,
+        password: String
     ) {
-        viewModelScope.launch {
-            setLoading(true)
-
-            when (val result = parentRepository.register(username, password, email)) {
-                is AppResult.Success -> {
-                    loginAfterRegistration(username, password)
-                }
-
-                is AppResult.Error -> {
-                    showError(result.message)
-                }
-
-                is AppResult.Exception -> {
-                    showError(result.message)
-                }
-            }
-        }
-    }
-
-    private suspend fun loginAfterRegistration(
-        username: String,
-        password: String,
-    ) {
-        when (val result = parentRepository.login(username, password)) {
-            is AppResult.Success -> {
-                showAuthenticatedUser(result.data.role, result.data.username)
-            }
-
-            is AppResult.Error -> {
-                showError(
-                    "Registrasi berhasil, tetapi login otomatis gagal: ${result.message}"
-                )
-            }
-
-            is AppResult.Exception -> {
-                showError(
-                    "Registrasi berhasil, tetapi login otomatis gagal: ${result.message}"
-                )
-            }
-        }
-    }
-
-    fun requestChildOtp(
-        parentUsername: String,
-        nickname: String,
-    ) {
-        viewModelScope.launch {
-            setLoading(true)
-
+        execute {
             when (
-                val result = childAuthRepository.requestOtp(
-                    parentUsername = parentUsername,
-                    nickname = nickname,
+                val result = parentRepository.register(
+                    username = username.trim(),
+                    password = password,
+                    email = email.trim()
+                )
+            ) {
+                is AppResult.Success -> {
+                    val registration = result.data
+
+                    _uiState.update {
+                        it.copy(
+                            parentUsername = registration.username,
+                            parentEmail = registration.email,
+                            registrationToken = registration.registrationToken,
+                            registrationTokenExpiresIn =
+                                registration.registrationTokenExpiresIn,
+                            errorMessage = null
+                        )
+                    }
+
+                    navigationChannel.send(AuthNavigationEvent.ParentOtp)
+                }
+
+                is AppResult.Error -> showError(result.message)
+                is AppResult.Exception -> showError(result.message)
+            }
+        }
+    }
+
+    fun verifyParentOtp(code: String) {
+        val username = _uiState.value.parentUsername
+
+        if (username.isBlank()) {
+            showError("Username tidak ditemukan. Silakan ulangi registrasi.")
+            return
+        }
+
+        execute {
+            when (val result = parentRepository.verifyOtp(username, code)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(errorMessage = null) }
+                    navigationChannel.send(AuthNavigationEvent.ParentLogin)
+                }
+
+                is AppResult.Error -> showError(result.message)
+                is AppResult.Exception -> showError(result.message)
+            }
+        }
+    }
+
+    fun resendParentOtp() {
+        val username = _uiState.value.parentUsername
+
+        if (username.isBlank()) {
+            showError("Username tidak ditemukan.")
+            return
+        }
+
+        execute {
+            when (val result = parentRepository.requestOtp(username)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(errorMessage = null)
+                    }
+                }
+
+                is AppResult.Error -> showError(result.message)
+                is AppResult.Exception -> showError(result.message)
+            }
+        }
+    }
+
+    fun changeRegistrationEmail(newEmail: String) {
+        _uiState.update {
+            it.copy(emailChangeMessage = null)
+        }
+
+        val token = _uiState.value.registrationToken
+
+        if (token.isNullOrBlank()) {
+            showError("Token registrasi tidak tersedia. Silakan registrasi ulang.")
+            return
+        }
+
+        execute {
+            when (
+                val result = parentRepository.changeRegistrationEmail(
+                    registrationToken = token,
+                    newEmail = newEmail.trim()
                 )
             ) {
                 is AppResult.Success -> {
                     _uiState.update {
                         it.copy(
-                            isLoading = false,
-                            otpSent = true,
-                            errorMessage = null,
+                            parentEmail = newEmail.trim(),
+                            emailChangeMessage =
+                                "Email berhasil diperbarui. OTP baru telah dikirim.",
+                            errorMessage = null
                         )
                     }
                 }
 
-                is AppResult.Error -> {
-                    showError(result.message)
+                is AppResult.Error -> showError(result.message)
+                is AppResult.Exception -> showError(result.message)
+            }
+        }
+    }
+
+    fun loginParent(username: String, password: String) {
+        execute {
+            when (
+                val result = parentRepository.login(
+                    username = username.trim(),
+                    password = password
+                )
+            ) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(errorMessage = null) }
+                    navigationChannel.send(
+                        AuthNavigationEvent.Dashboard(result.data.role)
+                    )
                 }
 
-                is AppResult.Exception -> {
-                    showError(result.message)
+                is AppResult.Error -> showError(result.message)
+                is AppResult.Exception -> showError(result.message)
+            }
+        }
+    }
+
+    fun requestChildOtp(parentUsername: String, nickname: String) {
+        execute {
+            when (
+                val result = childAuthRepository.requestOtp(
+                    parentUsername = parentUsername.trim(),
+                    nickname = nickname.trim()
+                )
+            ) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            childOtpSent = true,
+                            errorMessage = null
+                        )
+                    }
                 }
+
+                is AppResult.Error -> showError(result.message)
+                is AppResult.Exception -> showError(result.message)
             }
         }
     }
@@ -150,30 +191,35 @@ class AuthViewModel @Inject constructor(
     fun verifyChildOtp(
         parentUsername: String,
         nickname: String,
-        code: String,
+        code: String
     ) {
-        viewModelScope.launch {
-            setLoading(true)
-
+        execute {
             when (
                 val result = childAuthRepository.verifyOtp(
-                    parentUsername = parentUsername,
-                    nickname = nickname,
-                    code = code,
+                    parentUsername = parentUsername.trim(),
+                    nickname = nickname.trim(),
+                    code = code
                 )
             ) {
                 is AppResult.Success -> {
-                    showAuthenticatedUser(result.data.role, result.data.username)
+                    _uiState.update { it.copy(errorMessage = null) }
+                    navigationChannel.send(
+                        AuthNavigationEvent.Dashboard(result.data.role)
+                    )
                 }
 
-                is AppResult.Error -> {
-                    showError(result.message)
-                }
-
-                is AppResult.Exception -> {
-                    showError(result.message)
-                }
+                is AppResult.Error -> showError(result.message)
+                is AppResult.Exception -> showError(result.message)
             }
+        }
+    }
+
+    fun resetChildOtp() {
+        _uiState.update {
+            it.copy(
+                childOtpSent = false,
+                errorMessage = null
+            )
         }
     }
 
@@ -182,60 +228,50 @@ class AuthViewModel @Inject constructor(
     }
 
     fun logout() {
-        viewModelScope.launch {
-            setLoading(true)
-            authRepository.logout()
+        execute {
+            when (val result = authRepository.logout()) {
+                is AppResult.Success -> {
+                    _uiState.value = AuthUiState()
+                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
+                }
 
-            _uiState.value = AuthUiState(
-                currentScreen = AuthScreenState.RoleSelection,
-            )
+                is AppResult.Error -> {
+                    _uiState.value = AuthUiState()
+                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
+                }
+
+                is AppResult.Exception -> {
+                    _uiState.value = AuthUiState()
+                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
+                }
+            }
         }
     }
 
-    private fun showAuthenticatedUser(
-        role: String,
-        username: String,
-    ) {
-        _uiState.value = AuthUiState(
-            currentScreen = AuthScreenState.Success(
-                role = role,
-                username = username,
-            )
-        )
-    }
+    private fun execute(block: suspend () -> Unit) {
+        if (_uiState.value.isLoading) return
 
-    private fun setLoading(isLoading: Boolean) {
-        _uiState.update {
-            it.copy(
-                isLoading = isLoading,
-                errorMessage = null,
-            )
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null
+                )
+            }
+
+            try {
+                block()
+            } catch (exception: Exception) {
+                showError(exception.message ?: "Terjadi kesalahan.")
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
+            }
         }
     }
 
     private fun showError(message: String) {
         _uiState.update {
-            it.copy(
-                isLoading = false,
-                errorMessage = message,
-            )
-        }
-    }
-
-    companion object {
-        fun factory(
-            parentRepository: ParentRepository,
-            childAuthRepository: ChildAuthRepository,
-            authRepository: AuthRepository,
-        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return AuthViewModel(
-                    parentRepository,
-                    childAuthRepository,
-                    authRepository,
-                ) as T
-            }
+            it.copy(errorMessage = message)
         }
     }
 }

@@ -5,6 +5,7 @@ import com.leksin.app.data.remote.dto.request.ParentLoginRequest
 import com.leksin.app.data.remote.dto.request.ParentRegisterRequest
 import com.leksin.app.data.remote.dto.request.ParentUpdateRequest
 import com.leksin.app.data.remote.dto.response.AuthResponse
+import com.leksin.app.data.remote.dto.response.ParentRegistrationResponse
 import com.leksin.app.data.remote.dto.response.ParentResponse
 import com.leksin.app.data.remote.network.NetworkCallHandler
 import com.leksin.app.data.remote.network.NetworkResult
@@ -16,8 +17,8 @@ class ParentRemoteDataSource @Inject constructor(
 ) {
 
     suspend fun register(
-        request: ParentRegisterRequest,
-    ): NetworkResult<ParentResponse> {
+        request: ParentRegisterRequest
+    ): NetworkResult<ParentRegistrationResponse> {
         return networkCallHandler.safeApiCall {
             parentApi.register(request)
         }

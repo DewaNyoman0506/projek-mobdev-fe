@@ -1,20 +1,19 @@
 package com.leksin.app.ui.viewmodel.auth
 
-sealed class AuthScreenState {
-    object RoleSelection : AuthScreenState()
-    object ParentLogin : AuthScreenState()
-    object ParentRegister : AuthScreenState()
-    object ChildOtp : AuthScreenState()
-
-    data class Success(
-        val role: String,
-        val username: String,
-    ) : AuthScreenState()
-}
-
 data class AuthUiState(
-    val currentScreen: AuthScreenState = AuthScreenState.RoleSelection,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val otpSent: Boolean = false,
+    val parentUsername: String = "",
+    val parentEmail: String = "",
+    val registrationToken: String? = null,
+    val registrationTokenExpiresIn: Long = 0,
+    val childOtpSent: Boolean = false,
+    val emailChangeMessage: String? = null,
 )
+
+sealed interface AuthNavigationEvent {
+    data object ParentOtp : AuthNavigationEvent
+    data object ParentLogin : AuthNavigationEvent
+    data object RoleSelection : AuthNavigationEvent
+    data class Dashboard(val role: String) : AuthNavigationEvent
+}

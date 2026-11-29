@@ -1,6 +1,7 @@
 package com.leksin.app.data.remote.datasource
 
 import com.leksin.app.data.remote.api.ParentOtpApi
+import com.leksin.app.data.remote.dto.request.ChangeRegistrationEmailRequest
 import com.leksin.app.data.remote.dto.request.ParentOtpRequest
 import com.leksin.app.data.remote.dto.request.ParentOtpVerifyRequest
 import com.leksin.app.data.remote.dto.response.OtpResponseDto
@@ -26,6 +27,14 @@ class ParentOtpRemoteDataSource @Inject constructor(
     ): NetworkResult<OtpResponseDto> {
         return networkCallHandler.safeApiCall {
             parentOtpApi.verifyOtp(request)
+        }
+    }
+
+    suspend fun changeRegistrationEmail(
+        request: ChangeRegistrationEmailRequest
+    ): NetworkResult<OtpResponseDto> {
+        return networkCallHandler.safeApiCall {
+            parentOtpApi.changeRegistrationEmail(request)
         }
     }
 }

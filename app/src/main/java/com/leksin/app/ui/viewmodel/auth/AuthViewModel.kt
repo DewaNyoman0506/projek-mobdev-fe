@@ -50,9 +50,10 @@ class AuthViewModel @Inject constructor(
                             parentUsername = registration.username,
                             parentEmail = registration.email,
                             registrationToken = registration.registrationToken,
-                            registrationTokenExpiresIn =
-                                registration.registrationTokenExpiresIn,
-                            errorMessage = null
+                            registrationTokenExpiresIn = registration.registrationTokenExpiresIn,
+                            otpStatus = registration.otp,
+                            otpRetryAfterSeconds = null,
+                            errorMessage = null,
                         )
                     }
 
@@ -80,7 +81,7 @@ class AuthViewModel @Inject constructor(
                     navigationChannel.send(AuthNavigationEvent.ParentLogin)
                 }
 
-                is AppResult.Error -> showError(result.message)
+                is AppResult.Error -> handleOtpError(result)
                 is AppResult.Exception -> showError(result.message)
             }
         }
@@ -98,11 +99,15 @@ class AuthViewModel @Inject constructor(
             when (val result = parentRepository.requestOtp(username)) {
                 is AppResult.Success -> {
                     _uiState.update {
-                        it.copy(errorMessage = null)
+                        it.copy(
+                            otpStatus = result.data.otp ?: it.otpStatus,
+                            otpRetryAfterSeconds = null,
+                            errorMessage = null,
+                        )
                     }
                 }
 
-                is AppResult.Error -> showError(result.message)
+                is AppResult.Error -> handleOtpError(result)
                 is AppResult.Exception -> showError(result.message)
             }
         }
@@ -131,14 +136,15 @@ class AuthViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             parentEmail = newEmail.trim(),
-                            emailChangeMessage =
-                                "Email berhasil diperbarui. OTP baru telah dikirim.",
-                            errorMessage = null
+                            otpStatus = result.data.otp ?: it.otpStatus,
+                            otpRetryAfterSeconds = null,
+                            emailChangeMessage = result.data.message,
+                            errorMessage = null,
                         )
                     }
                 }
 
-                is AppResult.Error -> showError(result.message)
+                is AppResult.Error -> handleOtpError(result)
                 is AppResult.Exception -> showError(result.message)
             }
         }
@@ -229,23 +235,15 @@ class AuthViewModel @Inject constructor(
 
     fun logout() {
         execute {
-            when (val result = authRepository.logout()) {
-                is AppResult.Success -> {
-                    _uiState.value = AuthUiState()
-                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
-                }
+            authRepository.logout()
 
-                is AppResult.Error -> {
-                    _uiState.value = AuthUiState()
-                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
-                }
-
-                is AppResult.Exception -> {
-                    _uiState.value = AuthUiState()
-                    navigationChannel.send(AuthNavigationEvent.RoleSelection)
-                }
-            }
+            _uiState.value = AuthUiState()
+            navigationChannel.send(AuthNavigationEvent.RoleSelection)
         }
+    }
+
+    fun getCurrentRole(): String? {
+        return authRepository.getCurrentRole()
     }
 
     private fun execute(block: suspend () -> Unit) {
@@ -261,10 +259,14 @@ class AuthViewModel @Inject constructor(
 
             try {
                 block()
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
             } catch (exception: Exception) {
                 showError(exception.message ?: "Terjadi kesalahan.")
             } finally {
-                _uiState.update { it.copy(isLoading = false) }
+                _uiState.update {
+                    it.copy(isLoading = false)
+                }
             }
         }
     }
@@ -273,5 +275,41 @@ class AuthViewModel @Inject constructor(
         _uiState.update {
             it.copy(errorMessage = message)
         }
+    }
+
+    private fun updateOtpStatus(
+        status: com.leksin.app.domain.model.OtpStatus?,
+        retryAfterSeconds: Long? = null,
+    ) {
+        _uiState.update {
+            it.copy(
+                otpStatus = status ?: it.otpStatus,
+                otpRetryAfterSeconds = retryAfterSeconds,
+            )
+        }
+    }
+
+    private fun handleOtpError(
+        result: AppResult.Error,
+    ) {
+        updateOtpStatus(
+            status = result.problemDetail?.otp,
+            retryAfterSeconds = result.retryAfterSeconds,
+        )
+
+        val message = when (result.problemDetail?.code) {
+            "OTP_RESEND_COOLDOWN" ->
+                "Kode OTP masih berlaku. Tunggu sampai waktu pengiriman ulang tersedia."
+
+            "OTP_DAILY_LIMIT" ->
+                "Batas permintaan OTP telah tercapai. Tunggu sampai kuota tersedia kembali."
+
+            "IP_RATE_LIMIT" ->
+                "Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti."
+
+            else -> result.message
+        }
+
+        showError(message)
     }
 }

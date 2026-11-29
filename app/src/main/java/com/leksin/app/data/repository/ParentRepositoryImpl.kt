@@ -71,7 +71,10 @@ class ParentRepositoryImpl @Inject constructor(
         return otpRemoteDataSource.requestOtp(
             ParentOtpRequest(username)
         ).toAppResult {
-            OtpResult(message = it.message)
+            OtpResult(
+                message = it.message,
+                otp = it.otp?.toDomain(),
+            )
         }
     }
 
@@ -107,15 +110,18 @@ class ParentRepositoryImpl @Inject constructor(
 
     override suspend fun changeRegistrationEmail(
         registrationToken: String,
-        newEmail: String
+        newEmail: String,
     ): AppResult<OtpResult> {
         return otpRemoteDataSource.changeRegistrationEmail(
             ChangeRegistrationEmailRequest(
                 registrationToken = registrationToken,
-                newEmail = newEmail
+                newEmail = newEmail,
             )
         ).toAppResult {
-            OtpResult(message = it.message)
+            OtpResult(
+                message = it.message,
+                otp = it.otp?.toDomain(),
+            )
         }
     }
 }

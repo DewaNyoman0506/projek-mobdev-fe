@@ -5,5 +5,6 @@ data class ParentRegistration(
     val username: String,
     val email: String,
     val registrationToken: String,
-    val registrationTokenExpiresIn: Long
+    val registrationTokenExpiresIn: Long,
+    val otp: OtpStatus,
 )

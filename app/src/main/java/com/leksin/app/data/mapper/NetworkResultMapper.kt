@@ -16,6 +16,8 @@ fun <T, R> NetworkResult<T>.toAppResult(
                 statusCode = statusCode,
                 message = message,
                 fieldErrors = problemDetail?.errors.orEmpty(),
+                problemDetail = problemDetail,
+                retryAfterSeconds = retryAfterSeconds,
             )
         }
 

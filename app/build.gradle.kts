@@ -23,7 +23,11 @@ android {
             .get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BASE_URL", "\"http://localhost:8080/api/\"")
+        buildConfigField(
+            "String",
+            "BASE_URL",
+            "\"$leksinBaseUrl\""
+        )
     }
 
     buildTypes {
@@ -78,7 +82,7 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     // Navigation Compose
     implementation(libs.androidx.navigation.compose)

@@ -1,5 +1,7 @@
 package com.leksin.app.ui.viewmodel.auth
 
+import com.leksin.app.domain.model.OtpStatus
+
 data class AuthUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -7,6 +9,8 @@ data class AuthUiState(
     val parentEmail: String = "",
     val registrationToken: String? = null,
     val registrationTokenExpiresIn: Long = 0,
+    val otpStatus: OtpStatus? = null,
+    val otpRetryAfterSeconds: Long? = null,
     val childOtpSent: Boolean = false,
     val emailChangeMessage: String? = null,
 )

@@ -6,4 +6,6 @@ interface AuthRepository {
     suspend fun logout(): AppResult<Unit>
 
     fun isLoggedIn(): Boolean
+
+    fun getCurrentRole(): String?
 }

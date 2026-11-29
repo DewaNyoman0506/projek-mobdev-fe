@@ -9,6 +9,7 @@ fun ParentRegistrationResponse.toDomain(): ParentRegistration {
         username = username,
         email = email,
         registrationToken = registrationToken,
-        registrationTokenExpiresIn = registrationTokenExpiresIn
+        registrationTokenExpiresIn = registrationTokenExpiresIn,
+        otp = otp.toDomain(),
     )
 }

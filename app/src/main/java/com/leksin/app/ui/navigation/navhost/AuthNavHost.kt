@@ -1,11 +1,17 @@
 package com.leksin.app.ui.navigation.navhost
 
-import androidx.compose.runtime.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.leksin.app.ui.navigation.route.AuthRoutes
 import com.leksin.app.ui.screens.auth.ChildOtpScreen
@@ -27,7 +33,27 @@ fun AuthNavHost(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(viewModel) {
+    val initialDestination = remember(viewModel) {
+        when (viewModel.getCurrentRole()) {
+            "PARENT" -> AuthRoutes.PARENT_DASHBOARD
+            "CHILD" -> AuthRoutes.CHILD_DASHBOARD
+            else -> AuthRoutes.ROLE_SELECTION
+        }
+    }
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    val isDashboard = currentRoute == AuthRoutes.PARENT_DASHBOARD ||
+            currentRoute == AuthRoutes.CHILD_DASHBOARD
+
+    BackHandler(
+        enabled = isDashboard && !uiState.isLoading
+    ) {
+        viewModel.logout()
+    }
+
+    LaunchedEffect(viewModel, navController) {
         viewModel.navigationEvents.collect { event ->
             when (event) {
                 AuthNavigationEvent.ParentOtp -> {
@@ -46,22 +72,22 @@ fun AuthNavHost(
                         popUpTo(navController.graph.id) {
                             inclusive = true
                         }
+                        launchSingleTop = true
                     }
                 }
 
                 is AuthNavigationEvent.Dashboard -> {
-                    val destination = if (
-                        event.role.equals("CHILD", ignoreCase = true)
-                    ) {
-                        AuthRoutes.CHILD_DASHBOARD
-                    } else {
-                        AuthRoutes.PARENT_DASHBOARD
+                    val destination = when (event.role.uppercase()) {
+                        "PARENT" -> AuthRoutes.PARENT_DASHBOARD
+                        "CHILD" -> AuthRoutes.CHILD_DASHBOARD
+                        else -> AuthRoutes.ROLE_SELECTION
                     }
 
                     navController.navigate(destination) {
-                        popUpTo(AuthRoutes.ROLE_SELECTION) {
+                        popUpTo(navController.graph.id) {
                             inclusive = true
                         }
+                        launchSingleTop = true
                     }
                 }
             }
@@ -70,7 +96,7 @@ fun AuthNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = AuthRoutes.ROLE_SELECTION,
+        startDestination = initialDestination,
         modifier = modifier
     ) {
         composable(AuthRoutes.ROLE_SELECTION) {
@@ -78,6 +104,7 @@ fun AuthNavHost(
                 onRoleSelected = { role ->
                     when (role) {
                         UserRole.PARENT -> {
+                            viewModel.clearError()
                             navController.navigate(AuthRoutes.PARENT_LOGIN)
                         }
 
@@ -95,6 +122,7 @@ fun AuthNavHost(
                 isLoading = uiState.isLoading,
                 errorMessage = uiState.errorMessage,
                 onBackClick = {
+                    viewModel.clearError()
                     navController.popBackStack()
                 },
                 onNavigateToRegister = {
@@ -110,9 +138,11 @@ fun AuthNavHost(
                 isLoading = uiState.isLoading,
                 errorMessage = uiState.errorMessage,
                 onBackClick = {
+                    viewModel.clearError()
                     navController.popBackStack()
                 },
                 onNavigateToLogin = {
+                    viewModel.clearError()
                     navController.popBackStack()
                 },
                 onRegisterClick = viewModel::registerParent
@@ -126,7 +156,10 @@ fun AuthNavHost(
                 isLoading = uiState.isLoading,
                 errorMessage = uiState.errorMessage,
                 emailChangeMessage = uiState.emailChangeMessage,
+                otpStatus = uiState.otpStatus,
+                retryAfterSeconds = uiState.otpRetryAfterSeconds,
                 onBackClick = {
+                    viewModel.clearError()
                     navController.popBackStack()
                 },
                 onVerifyClick = viewModel::verifyParentOtp,
@@ -141,6 +174,7 @@ fun AuthNavHost(
                 otpSent = uiState.childOtpSent,
                 errorMessage = uiState.errorMessage,
                 onBackClick = {
+                    viewModel.resetChildOtp()
                     navController.popBackStack()
                 },
                 onRequestOtpClick = viewModel::requestChildOtp,
@@ -158,7 +192,7 @@ fun AuthNavHost(
         composable(AuthRoutes.CHILD_DASHBOARD) {
             ChildMainScreen(
                 onStartGameSession = { stage ->
-                    // Integrasikan dengan GameViewModel.
+                    // TODO Integrasikan dengan GameViewModel.
                 },
                 onLogoutClick = viewModel::logout
             )

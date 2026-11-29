@@ -23,4 +23,20 @@ class AuthRepositoryImpl @Inject constructor(
     override fun isLoggedIn(): Boolean {
         return tokenManager.isLoggedIn()
     }
+
+    override fun getCurrentRole(): String? {
+        if (!tokenManager.isLoggedIn()) {
+            tokenManager.clearSession()
+            return null
+        }
+
+        return when (tokenManager.getRole()?.uppercase()) {
+            "PARENT" -> "PARENT"
+            "CHILD" -> "CHILD"
+            else -> {
+                tokenManager.clearSession()
+                null
+            }
+        }
+    }
 }

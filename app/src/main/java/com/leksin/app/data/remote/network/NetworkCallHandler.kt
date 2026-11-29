@@ -9,7 +9,6 @@ import kotlin.coroutines.cancellation.CancellationException
 class NetworkCallHandler @Inject constructor(
     private val gson: Gson,
 ) {
-
     suspend fun <T> safeApiCall(
         apiCall: suspend () -> T,
     ): NetworkResult<T> {
@@ -21,6 +20,10 @@ class NetworkCallHandler @Inject constructor(
             NetworkResult.Error(
                 statusCode = exception.code(),
                 problemDetail = parseProblemDetail(exception),
+                retryAfterSeconds = exception.response()
+                    ?.headers()
+                    ?.get("Retry-After")
+                    ?.toLongOrNull(),
             )
         } catch (exception: Exception) {
             NetworkResult.Exception(exception)

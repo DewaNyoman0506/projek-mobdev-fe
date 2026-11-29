@@ -19,7 +19,8 @@ import com.leksin.app.ui.components.LeksinNavigationBar
 
 @Composable
 fun ParentMainScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLogoutClick: () -> Unit,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -40,7 +41,9 @@ fun ParentMainScreen(
                 0 -> ParentHomeTab()
                 1 -> ParentStatisticsTab()
                 2 -> ParentChildTab()
-                3 -> ParentSettingTab()
+                3 -> ParentSettingTab(
+                    onLogoutClick = onLogoutClick
+                )
             }
         }
         LeksinNavigationBar(

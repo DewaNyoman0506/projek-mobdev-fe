@@ -1,4 +1,4 @@
-package com.leksin.app.data.remote.model
+package com.leksin.app.data.remote.dto.request
 
 import com.google.gson.annotations.SerializedName
 
@@ -13,17 +13,16 @@ data class ParentLoginRequest(
     @SerializedName("password") val password: String
 )
 
-data class ParentResponse(
-    @SerializedName("id") val id: String,
-    @SerializedName("username") val username: String,
-    @SerializedName("email") val email: String
+data class ParentUpdateRequest(
+    @SerializedName("username") val username: String? = null,
+    @SerializedName("email") val email: String? = null,
 )
 
-data class AuthResponse(
-    @SerializedName("userId") val userId: String,
+data class ParentOtpRequest(
     @SerializedName("username") val username: String,
-    @SerializedName("role") val role: String,
-    @SerializedName("accessToken") val accessToken: String,
-    @SerializedName("tokenType") val tokenType: String,
-    @SerializedName("expiresIn") val expiresIn: Long
+)
+
+data class ParentOtpVerifyRequest(
+    @SerializedName("username") val username: String,
+    @SerializedName("code") val code: String,
 )

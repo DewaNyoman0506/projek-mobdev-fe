@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -133,23 +134,28 @@ fun LeksinAuthContainer(
         modifier = modifier
             .fillMaxSize()
             .background(LeksinSecondary)
+            .imePadding()
     ) {
-        // Top yellow space for illustration / header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp),
+                .height(200.dp),
             contentAlignment = Alignment.Center
         ) {
             headerContent()
         }
 
-        // Bottom sheet card with rounded top corners pinned to bottom
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 600.dp)
                 .align(Alignment.BottomCenter)
-                .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)),
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 36.dp,
+                        topEnd = 36.dp
+                    )
+                ),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 4.dp
         ) {
@@ -157,10 +163,12 @@ fun LeksinAuthContainer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = Spacing.xxl, vertical = Spacing.xxxl)
-            ) {
-                content()
-            }
+                    .padding(
+                        horizontal = Spacing.xxl,
+                        vertical = Spacing.xxxl
+                    ),
+                content = content
+            )
         }
     }
 }

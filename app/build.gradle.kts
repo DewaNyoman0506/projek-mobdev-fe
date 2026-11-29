@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.hilt.android)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -16,8 +18,12 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        val leksinBaseUrl = providers.gradleProperty("LEKSIN_BASE_URL")
+            .orElse("http://localhost:8080/api/")
+            .get()
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BASE_URL", "\"https://leksin-api.duckdns.org/\"")
+        buildConfigField("String", "BASE_URL", "\"http://localhost:8080/api/\"")
     }
 
     buildTypes {
@@ -68,4 +74,12 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Hilt
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.compose)
+
+    // Navigation Compose
+    implementation(libs.androidx.navigation.compose)
 }

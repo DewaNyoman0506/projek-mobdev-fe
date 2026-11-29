@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -40,7 +41,8 @@ fun ParentSettingPreview() {
 
 @Composable
 fun ParentSettingTab(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLogoutClick: () -> Unit = {},
 ){
     var musicVolume by remember { mutableFloatStateOf(0.7f) }
     var sfxVolume by remember { mutableFloatStateOf(0.9f) }
@@ -127,6 +129,15 @@ fun ParentSettingTab(
                         inactiveTrackColor = LeksinPrimary.copy(alpha = 0.3f)
                     )
                 )
+
+                Spacer(Modifier.height(Spacing.xxl))
+
+                Button(
+                    onClick = onLogoutClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Keluar")
+                }
             }
         }
     }

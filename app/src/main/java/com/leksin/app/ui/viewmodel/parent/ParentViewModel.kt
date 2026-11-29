@@ -2,17 +2,15 @@ package com.leksin.app.ui.viewmodel.parent
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.leksin.app.data.local.SettingsDataStore
 import com.leksin.app.data.local.TokenManager
 import com.leksin.app.domain.common.AppResult
-import com.leksin.app.domain.model.Child
-import com.leksin.app.domain.model.Parent
 import com.leksin.app.domain.model.game.GameHistory
 import com.leksin.app.domain.model.game.GameProgress
 import com.leksin.app.domain.repository.ChildRepository
 import com.leksin.app.domain.repository.GameRepository
 import com.leksin.app.domain.repository.ParentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -21,20 +19,48 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @HiltViewModel
 class ParentViewModel @Inject constructor(
     private val parentRepository: ParentRepository,
     private val childRepository: ChildRepository,
     private val gameRepository: GameRepository,
-    private val tokenManager: TokenManager
+    private val tokenManager: TokenManager,
+    private val settingsDataStore: SettingsDataStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ParentUiState())
     val uiState: StateFlow<ParentUiState> = _uiState.asStateFlow()
 
     init {
+        observeSettings()
         loadDashboard()
+    }
+
+    private fun observeSettings() {
+        viewModelScope.launch {
+            settingsDataStore.settings.collect { settings ->
+                _uiState.update {
+                    it.copy(
+                        musicVolume = settings.musicVolume,
+                        sfxVolume = settings.sfxVolume,
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateMusicVolume(value: Float) {
+        viewModelScope.launch {
+            settingsDataStore.setMusicVolume(value)
+        }
+    }
+
+    fun updateSfxVolume(value: Float) {
+        viewModelScope.launch {
+            settingsDataStore.setSfxVolume(value)
+        }
     }
 
     fun loadDashboard() {
@@ -230,7 +256,8 @@ class ParentViewModel @Inject constructor(
         }
 
         submit {
-            when (val result = parentRepository.updateProfile(email = normalizedEmail, username = null)) {
+            when (val result =
+                parentRepository.updateProfile(email = normalizedEmail, username = null)) {
                 is AppResult.Success -> {
                     _uiState.update {
                         it.copy(

@@ -183,12 +183,14 @@ class AuthViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             childOtpSent = true,
-                            errorMessage = null
+                            childOtpStatus = result.data.otp ?: it.childOtpStatus,
+                            childOtpRetryAfterSeconds = null,
+                            errorMessage = null,
                         )
                     }
                 }
 
-                is AppResult.Error -> showError(result.message)
+                is AppResult.Error -> handleOtpError(result, isChildOtp = true)
                 is AppResult.Exception -> showError(result.message)
             }
         }
@@ -214,7 +216,7 @@ class AuthViewModel @Inject constructor(
                     )
                 }
 
-                is AppResult.Error -> showError(result.message)
+                is AppResult.Error -> handleOtpError(result, isChildOtp = true)
                 is AppResult.Exception -> showError(result.message)
             }
         }
@@ -224,7 +226,9 @@ class AuthViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 childOtpSent = false,
-                errorMessage = null
+                childOtpStatus = null,
+                childOtpRetryAfterSeconds = null,
+                errorMessage = null,
             )
         }
     }
@@ -277,39 +281,41 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    private fun updateOtpStatus(
-        status: com.leksin.app.domain.model.OtpStatus?,
-        retryAfterSeconds: Long? = null,
+    private fun handleOtpError(
+        result: AppResult.Error,
+        isChildOtp: Boolean = false,
     ) {
-        _uiState.update {
-            it.copy(
-                otpStatus = status ?: it.otpStatus,
-                otpRetryAfterSeconds = retryAfterSeconds,
-            )
+        val otpStatus = result.problemDetail?.otp
+
+        _uiState.update { state ->
+            if (isChildOtp) {
+                state.copy(
+                    childOtpStatus = otpStatus ?: state.childOtpStatus,
+                    childOtpRetryAfterSeconds = result.retryAfterSeconds,
+                    errorMessage = otpErrorMessage(result),
+                )
+            } else {
+                state.copy(
+                    otpStatus = otpStatus ?: state.otpStatus,
+                    otpRetryAfterSeconds = result.retryAfterSeconds,
+                    errorMessage = otpErrorMessage(result),
+                )
+            }
         }
     }
 
-    private fun handleOtpError(
-        result: AppResult.Error,
-    ) {
-        updateOtpStatus(
-            status = result.problemDetail?.otp,
-            retryAfterSeconds = result.retryAfterSeconds,
-        )
-
-        val message = when (result.problemDetail?.code) {
+    private fun otpErrorMessage(result: AppResult.Error): String {
+        return when (result.problemDetail?.code) {
             "OTP_RESEND_COOLDOWN" ->
-                "Kode OTP masih berlaku. Tunggu sampai waktu pengiriman ulang tersedia."
+                "Kode OTP baru saja dikirim. Tunggu sebentar sebelum meminta ulang."
 
             "OTP_DAILY_LIMIT" ->
-                "Batas permintaan OTP telah tercapai. Tunggu sampai kuota tersedia kembali."
+                "Batas permintaan OTP telah tercapai. Coba lagi setelah batas waktu berakhir."
 
             "IP_RATE_LIMIT" ->
                 "Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti."
 
             else -> result.message
         }
-
-        showError(message)
     }
 }

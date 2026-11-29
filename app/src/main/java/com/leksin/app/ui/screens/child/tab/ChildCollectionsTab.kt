@@ -1,9 +1,9 @@
-package com.leksin.app.ui.screens.child
+package com.leksin.app.ui.screens.child.tab
 
 import android.content.Context
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.leksin.app.R
 import com.leksin.app.ui.theme.LeksinPrimary
 import com.leksin.app.ui.theme.Spacing
+import androidx.core.content.edit
 
 data class CatCollectionItem(
     val stageId: String,
@@ -58,7 +59,7 @@ object CatCollectionPrefs {
 
     fun unlockStage(context: Context, stageId: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("unlocked_$stageId", true).apply()
+        prefs.edit { putBoolean("unlocked_$stageId", true) }
     }
 }
 
@@ -127,7 +128,7 @@ fun ChildCollectionsTab(
 
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.md)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 items(cats) { cat ->
                     val unlocked = CatCollectionPrefs.isUnlocked(context, cat.stageId)

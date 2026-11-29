@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "stages": [
+    {
+      "id": "word_scramble_1",
+      "gameType": "WORD_SCRAMBLE",
+      "level": 1,
+      "label": "A",
+      "targetWord": "APEL",
+      "targetImage": "apel",
+      "instruction": "Susun huruf-huruf berikut menjadi kata yang tepat.",
+      "scrambledLetters": ["P", "E", "A", "L", "S", "T"],
+      "isActive": true
+    },
+    {
+      "id": "word_scramble_2",
+      "gameType": "WORD_SCRAMBLE",
+      "level": 2,
+      "label": "B",
+      "targetWord": "BUKU",
+      "targetImage": "buku",
+      "instruction": "Susun huruf-huruf berikut menjadi kata yang tepat.",
+      "scrambledLetters": ["B", "U", "K", "U", "S", "I"],
+      "isActive": true
+    },
+    {
+      "id": "word_scramble_3",
+      "gameType": "WORD_SCRAMBLE",
+      "level": 3,
+      "label": "C",
+      "targetWord": "CUMI",
+      "targetImage": "cumi",
+      "instruction": "Susun huruf-huruf berikut menjadi kata yang tepat.",
+      "scrambledLetters": ["C", "U", "M", "I", "S", "A"],
+      "isActive": true
+    },
+    {
+      "id": "word_scramble_4",
+      "gameType": "WORD_SCRAMBLE",
+      "level": 4,
+      "label": "D",
+      "targetWord": "DOMBA",
+      "targetImage": "domba",
+      "instruction": "Susun huruf-huruf berikut menjadi kata yang tepat.",
+      "scrambledLetters": ["D", "O", "M", "B", "A", "S"],
+      "isActive": true
+    },
+    {
+      "id": "handwriting_1",
+      "gameType": "HANDWRITING",
+      "level": 1,
+      "label": "A",
+      "targetWord": "A",
+      "targetImage": "apel",
+      "instruction": "Tulislah huruf A dengan jelas di depan kamera.",
+      "scrambledLetters": [],
+      "isActive": true
+    },
+    {
+      "id": "handwriting_2",
+      "gameType": "HANDWRITING",
+      "level": 2,
+      "label": "B",
+      "targetWord": "B",
+      "targetImage": "buku",
+      "instruction": "Tulislah huruf B dengan jelas di depan kamera.",
+      "scrambledLetters": [],
+      "isActive": true
+    },
+    {
+      "id": "handwriting_3",
+      "gameType": "HANDWRITING",
+      "level": 3,
+      "label": "C",
+      "targetWord": "C",
+      "targetImage": "cumi",
+      "instruction": "Tulislah huruf C dengan jelas di depan kamera.",
+      "scrambledLetters": [],
+      "isActive": true
+    },
+    {
+      "id": "handwriting_4",
+      "gameType": "HANDWRITING",
+      "level": 4,
+      "label": "D",
+      "targetWord": "D",
+      "targetImage": "domba",
+      "instruction": "Tulislah huruf D dengan jelas di depan kamera.",
+      "scrambledLetters": [],
+      "isActive": true
+    }
+  ]
+}

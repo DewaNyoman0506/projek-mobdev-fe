@@ -14,7 +14,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,33 +25,34 @@ import com.leksin.app.ui.viewmodel.parent.ParentUiState
 fun ParentSettingTab(
     state: ParentUiState,
     onUpdateEmail: (String) -> Unit,
+    onUpdateMusicVolume: (Float) -> Unit,
+    onUpdateSfxVolume: (Float) -> Unit,
     onLogoutClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var email by remember(state.parent?.email) {
         mutableStateOf(state.parent?.email.orEmpty())
     }
-    var musicVolume by remember { mutableFloatStateOf(0.7f) }
-    var sfxVolume by remember { mutableFloatStateOf(0.9f) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text(
             text = "Pengaturan Akun",
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.headlineSmall,
         )
 
         Text(
             text = "Username",
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
         )
+
         Text(
             text = state.parent?.username.orEmpty(),
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge,
         )
 
         OutlinedTextField(
@@ -60,7 +60,7 @@ fun ParentSettingTab(
             onValueChange = { email = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Email") },
-            singleLine = true
+            singleLine = true,
         )
 
         Button(
@@ -68,7 +68,7 @@ fun ParentSettingTab(
             enabled = email.isNotBlank() &&
                     email != state.parent?.email &&
                     !state.isSubmitting,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Perbarui Email")
         }
@@ -84,28 +84,26 @@ fun ParentSettingTab(
         Spacer(Modifier.height(Spacing.md))
 
         Text("Music", style = MaterialTheme.typography.titleMedium)
+
         Slider(
-            value = musicVolume,
-            onValueChange = { musicVolume = it }
+            value = state.musicVolume,
+            onValueChange = onUpdateMusicVolume,
+            valueRange = 0f..1f,
         )
 
         Text("SFX", style = MaterialTheme.typography.titleMedium)
-        Slider(
-            value = sfxVolume,
-            onValueChange = { sfxVolume = it }
-        )
 
-        Text(
-            text = "Pengaturan volume saat ini hanya berlaku selama aplikasi berjalan.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Slider(
+            value = state.sfxVolume,
+            onValueChange = onUpdateSfxVolume,
+            valueRange = 0f..1f,
         )
 
         Spacer(Modifier.weight(1f))
 
         Button(
             onClick = onLogoutClick,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Keluar")
         }

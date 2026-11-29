@@ -86,4 +86,7 @@ dependencies {
 
     // Navigation Compose
     implementation(libs.androidx.navigation.compose)
+
+    // Local data
+    implementation(libs.androidx.datastore.preferences)
 }

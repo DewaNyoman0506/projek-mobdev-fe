@@ -172,6 +172,8 @@ fun AuthNavHost(
             ChildOtpScreen(
                 isLoading = uiState.isLoading,
                 otpSent = uiState.childOtpSent,
+                otpStatus = uiState.childOtpStatus,
+                retryAfterSeconds = uiState.childOtpRetryAfterSeconds,
                 errorMessage = uiState.errorMessage,
                 onBackClick = {
                     viewModel.resetChildOtp()
@@ -191,10 +193,8 @@ fun AuthNavHost(
 
         composable(AuthRoutes.CHILD_DASHBOARD) {
             ChildMainScreen(
-                onStartGameSession = { stage ->
-                    // TODO Integrasikan dengan GameViewModel.
-                },
-                onLogoutClick = viewModel::logout
+                onStartGameSession = { _ -> },
+                onLogoutClick = viewModel::logout,
             )
         }
     }

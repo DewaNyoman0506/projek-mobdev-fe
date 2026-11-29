@@ -1,6 +1,7 @@
-package com.leksin.app.ui.screens.child
+package com.leksin.app.ui.screens.child.tab
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.leksin.app.R
+import com.leksin.app.ui.screens.child.StreakManager
 import com.leksin.app.ui.theme.LeksinPrimary
 import com.leksin.app.ui.theme.Spacing
 import java.text.SimpleDateFormat
@@ -180,7 +182,7 @@ fun ChildStreaksTab(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, LeksinPrimary),
+                border = BorderStroke(1.5.dp, LeksinPrimary),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(

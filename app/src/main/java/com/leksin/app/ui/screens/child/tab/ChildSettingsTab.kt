@@ -1,5 +1,6 @@
-package com.leksin.app.ui.screens.child
+package com.leksin.app.ui.screens.child.tab
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,7 +85,7 @@ fun ChildSettingsTab(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, LeksinPrimary),
+                border = BorderStroke(1.5.dp, LeksinPrimary),
                 shadowElevation = 2.dp
             ) {
                 Column(

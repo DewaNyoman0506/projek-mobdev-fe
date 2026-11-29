@@ -12,6 +12,8 @@ data class AuthUiState(
     val otpStatus: OtpStatus? = null,
     val otpRetryAfterSeconds: Long? = null,
     val childOtpSent: Boolean = false,
+    val childOtpStatus: OtpStatus? = null,
+    val childOtpRetryAfterSeconds: Long? = null,
     val emailChangeMessage: String? = null,
 )
 

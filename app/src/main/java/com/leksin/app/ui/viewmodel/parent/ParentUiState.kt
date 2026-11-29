@@ -13,17 +13,25 @@ data class ParentUiState(
     val selectedChildId: String? = null,
     val histories: Map<String, List<GameHistory>> = emptyMap(),
     val progresses: Map<String, GameProgress> = emptyMap(),
+    val musicVolume: Float = 0.7f,
+    val sfxVolume: Float = 0.9f,
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val successMessage: String? = null,
 ) {
     val selectedChild: Child?
-        get() = children.firstOrNull { it.id == selectedChildId }
+        get() = children.firstOrNull {
+            it.id == selectedChildId
+        }
 
     val selectedHistory: List<GameHistory>
-        get() = selectedChildId?.let { histories[it].orEmpty() }.orEmpty()
+        get() = selectedChildId
+            ?.let { histories[it].orEmpty() }
+            .orEmpty()
 
     val selectedProgress: GameProgress?
-        get() = selectedChildId?.let { progresses[it] }
+        get() = selectedChildId?.let {
+            progresses[it]
+        }
 
     val allHistory: List<GameHistory>
         get() = histories.values.flatten()

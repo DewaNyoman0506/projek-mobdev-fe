@@ -77,7 +77,9 @@ fun ParentMainScreen(
                         3 -> ParentSettingTab(
                             state = state,
                             onUpdateEmail = viewModel::updateEmail,
-                            onLogoutClick = onLogoutClick
+                            onUpdateMusicVolume = viewModel::updateMusicVolume,
+                            onUpdateSfxVolume = viewModel::updateSfxVolume,
+                            onLogoutClick = onLogoutClick,
                         )
                     }
                 }

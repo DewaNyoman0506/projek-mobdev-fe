@@ -181,7 +181,9 @@ fun ParentChildTab(
             onDismissRequest = { deletingChildId = null },
             title = { Text("Hapus Profil Anak?") },
             text = {
-                Text("Data profil anak akan dihapus sesuai aturan backend.")
+                Text(
+                    "Profil anak ini akan dihapus. Anak tidak bisa menggunakan profil tersebut untuk masuk lagi."
+                )
             },
             confirmButton = {
                 TextButton(

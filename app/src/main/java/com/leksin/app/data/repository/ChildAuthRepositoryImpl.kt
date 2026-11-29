@@ -27,7 +27,10 @@ class ChildAuthRepositoryImpl @Inject constructor(
                 nickname = nickname,
             )
         ).toAppResult {
-            OtpResult(message = it.message)
+            OtpResult(
+                message = it.message,
+                otp = it.otp?.toDomain(),
+            )
         }
     }
 

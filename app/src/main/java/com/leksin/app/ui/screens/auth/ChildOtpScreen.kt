@@ -1,8 +1,6 @@
 package com.leksin.app.ui.screens.auth
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -12,12 +10,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import com.leksin.app.domain.model.OtpStatus
 import com.leksin.app.ui.components.LeksinAuthContainer
 import com.leksin.app.ui.components.LeksinHeaderTitle
+import com.leksin.app.ui.components.LeksinOtpVerificationPanel
 import com.leksin.app.ui.components.LeksinPillButton
 import com.leksin.app.ui.components.LeksinPillTextField
 import com.leksin.app.ui.theme.LeksinPrimary
@@ -32,6 +30,8 @@ fun ChildOtpScreen(
     onEditIdentityClick: () -> Unit,
     isLoading: Boolean = false,
     otpSent: Boolean = false,
+    otpStatus: OtpStatus? = null,
+    retryAfterSeconds: Long? = null,
     errorMessage: String? = null,
 ) {
     var parentUsername by remember { mutableStateOf("") }
@@ -41,7 +41,7 @@ fun ChildOtpScreen(
     LeksinAuthContainer(modifier = modifier) {
         LeksinHeaderTitle(
             title = "Verifikasi Anak",
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
         )
 
         Spacer(Modifier.height(Spacing.md))
@@ -50,10 +50,10 @@ fun ChildOtpScreen(
             text = if (otpSent) {
                 "Masukkan kode OTP yang dikirim ke email Parent."
             } else {
-                "Masukkan username Parent dan nickname Anak."
+                "Masukkan username Parent dan nama panggilan Anak."
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         Spacer(Modifier.height(Spacing.xl))
@@ -62,7 +62,7 @@ fun ChildOtpScreen(
             LeksinPillTextField(
                 value = parentUsername,
                 onValueChange = { parentUsername = it },
-                placeholder = "Username Parent"
+                placeholder = "Username Parent",
             )
 
             Spacer(Modifier.height(Spacing.md))
@@ -70,9 +70,9 @@ fun ChildOtpScreen(
             LeksinPillTextField(
                 value = nickname,
                 onValueChange = { nickname = it },
-                placeholder = "Nickname Anak",
+                placeholder = "Nama Anak",
                 isError = errorMessage != null,
-                supportingText = errorMessage
+                supportingText = errorMessage,
             )
 
             Spacer(Modifier.height(Spacing.xl))
@@ -84,66 +84,38 @@ fun ChildOtpScreen(
                         nickname.isNotBlank(),
                 onClick = {
                     onRequestOtpClick(parentUsername, nickname)
-                }
+                },
             )
         } else {
-            LeksinPillTextField(
-                value = otpCode,
-                onValueChange = {
-                    otpCode = it.filter(Char::isDigit).take(6)
+            LeksinOtpVerificationPanel(
+                otpCode = otpCode,
+                onOtpCodeChange = { otpCode = it },
+                otpStatus = otpStatus,
+                retryAfterSeconds = retryAfterSeconds,
+                isLoading = isLoading,
+                errorMessage = errorMessage,
+                onVerifyClick = {
+                    onVerifyOtpClick(
+                        parentUsername,
+                        nickname,
+                        otpCode,
+                    )
                 },
-                placeholder = "Kode OTP",
-                keyboardType = KeyboardType.Number,
-                isError = errorMessage != null,
-                supportingText = errorMessage
+                onResendClick = {
+                    onRequestOtpClick(parentUsername, nickname)
+                },
             )
-
-            Spacer(Modifier.height(Spacing.md))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Tidak menerima OTP? ",
-                    style = MaterialTheme.typography.bodySmall
-                )
-
-                Text(
-                    text = "Kirim ulang",
-                    modifier = Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {
-                            onRequestOtpClick(parentUsername, nickname)
-                        }
-                    ),
-                    color = LeksinPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
 
             Spacer(Modifier.height(Spacing.md))
 
             Text(
-                text = "Salah memasukkan identitas? Ubah username atau nickname.",
+                text = "Salah memasukkan identitas? Ubah username atau nama Anak.",
                 modifier = Modifier.clickable {
                     otpCode = ""
                     onEditIdentityClick()
                 },
                 color = LeksinPrimary,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(Modifier.height(Spacing.xl))
-
-            LeksinPillButton(
-                text = if (isLoading) "Memverifikasi..." else "Verifikasi",
-                enabled = !isLoading && otpCode.length == 6,
-                onClick = {
-                    onVerifyOtpClick(
-                        parentUsername,
-                        nickname,
-                        otpCode
-                    )
-                }
+                fontWeight = FontWeight.Bold,
             )
         }
     }

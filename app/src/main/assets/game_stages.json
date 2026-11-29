@@ -1,0 +1,86 @@
+{
+  "wordScramble": [
+    {
+      "level": 1,
+      "stageId": "A",
+      "label": "A",
+      "isUnlocked": true,
+      "xOffsetFraction": -0.45,
+      "yFraction": 0.82,
+      "targetWord": "APEL",
+      "targetImage": "apel",
+      "scrambledChars": ["P", "E", "A", "L", "S", "T"]
+    },
+    {
+      "level": 2,
+      "stageId": "B",
+      "label": "B",
+      "isUnlocked": true,
+      "xOffsetFraction": 0.45,
+      "yFraction": 0.64,
+      "targetWord": "BUKU",
+      "targetImage": "buku",
+      "scrambledChars": ["B", "U", "K", "U", "S", "I"]
+    },
+    {
+      "level": 3,
+      "stageId": "C",
+      "label": "C",
+      "isUnlocked": true,
+      "xOffsetFraction": -0.45,
+      "yFraction": 0.46,
+      "targetWord": "CUMI",
+      "targetImage": "cumi",
+      "scrambledChars": ["C", "U", "M", "I", "S", "A"]
+    },
+    {
+      "level": 4,
+      "stageId": "D",
+      "label": "D",
+      "isUnlocked": true,
+      "xOffsetFraction": 0.45,
+      "yFraction": 0.28,
+      "targetWord": "DOMBA",
+      "targetImage": "domba",
+      "scrambledChars": ["D", "O", "M", "B", "A", "S"]
+    }
+  ],
+  "handwriting": [
+    {
+      "level": 1,
+      "stageId": "A",
+      "label": "A",
+      "isUnlocked": true,
+      "xOffsetFraction": -0.45,
+      "yFraction": 0.82,
+      "targetLetter": "A"
+    },
+    {
+      "level": 2,
+      "stageId": "B",
+      "label": "B",
+      "isUnlocked": true,
+      "xOffsetFraction": 0.45,
+      "yFraction": 0.64,
+      "targetLetter": "B"
+    },
+    {
+      "level": 3,
+      "stageId": "C",
+      "label": "C",
+      "isUnlocked": true,
+      "xOffsetFraction": -0.45,
+      "yFraction": 0.46,
+      "targetLetter": "C"
+    },
+    {
+      "level": 4,
+      "stageId": "D",
+      "label": "D",
+      "isUnlocked": true,
+      "xOffsetFraction": 0.45,
+      "yFraction": 0.28,
+      "targetLetter": "D"
+    }
+  ]
+}

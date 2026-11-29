@@ -1,4 +1,4 @@
-package com.leksin.app.ui.screens.child
+package com.leksin.app.ui.screens.child.game
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,44 +27,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.leksin.app.R
+import com.leksin.app.domain.model.game.GameStageDefinition
 import com.leksin.app.ui.components.BackArrowIcon
 import com.leksin.app.ui.theme.LeksinPrimary
 import com.leksin.app.ui.theme.Spacing
 
-data class LevelStage(
-    val id: String,
-    val label: String,
-    val isUnlocked: Boolean,
-    val xOffsetFraction: Float,
-    val yFraction: Float
-)
-
 @Composable
 fun ChildLevelSelectionScreen(
+    stages: List<GameStageDefinition>,
     onBackClick: () -> Unit,
-    onStageSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onStageSelected: (GameStageDefinition) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val stages = listOf(
-        LevelStage("A", "A", true, -0.45f, 0.82f),  // Bottom Left
-        LevelStage("B", "B", true, 0.45f, 0.64f),   // Lower-Middle Right
-        LevelStage("C", "C", true, -0.45f, 0.46f),  // Middle Left
-        LevelStage("D", "D", true, 0.45f, 0.28f),   // Upper-Middle Right
-        LevelStage("E", "E", false, -0.45f, 0.10f) // Top Left (Future Content - Locked)
-    )
-
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFFDFBEF))
+            .background(Color(0xFFFDFBEF)),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(100.dp)
-                .background(Color(0xFFFDFBEF))
                 .padding(horizontal = Spacing.xxl, vertical = Spacing.lg),
-            contentAlignment = Alignment.CenterStart
+            contentAlignment = Alignment.CenterStart,
         ) {
             Box(
                 modifier = Modifier
@@ -72,37 +57,37 @@ fun ChildLevelSelectionScreen(
                     .clip(CircleShape)
                     .border(1.5.dp, LeksinPrimary, CircleShape)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = remember {
+                            MutableInteractionSource()
+                        },
                         indication = null,
-                        onClick = onBackClick
+                        onClick = onBackClick,
                     ),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 BackArrowIcon(
                     tint = LeksinPrimary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
 
-        // MAP
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(Color(0xFFD5E952))
+                .background(Color(0xFFD5E952)),
+            contentAlignment = Alignment.Center,
         ) {
-            // STage di zig-zagin
             stages.forEach { stage ->
                 PodiumNode(
                     stage = stage,
                     onClick = {
                         if (stage.isUnlocked) {
-                            onStageSelected(stage.id)
+                            onStageSelected(stage)
                         }
                     },
-                    modifier = Modifier
-                        .align(Alignment.Center)
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
         }
@@ -111,9 +96,9 @@ fun ChildLevelSelectionScreen(
 
 @Composable
 fun PodiumNode(
-    stage: LevelStage,
+    stage: GameStageDefinition,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val xDp = (stage.xOffsetFraction * 140).dp
     val yDp = ((stage.yFraction - 0.5f) * 580).dp
@@ -123,30 +108,37 @@ fun PodiumNode(
             .offset(x = xDp, y = yDp)
             .size(96.dp)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                enabled = stage.isUnlocked,
+                interactionSource = remember {
+                    MutableInteractionSource()
+                },
                 indication = null,
-                onClick = onClick
+                onClick = onClick,
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
-        // Bawahnya, whatever itu namany.
         Image(
-            painter = painterResource(id = if (stage.isUnlocked) R.drawable.thing else R.drawable.thinglocked),
+            painter = painterResource(
+                id = if (stage.isUnlocked) {
+                    R.drawable.thing
+                } else {
+                    R.drawable.thinglocked
+                },
+            ),
             contentDescription = "Stage ${stage.label}",
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         )
 
-        // Letter stagenya
         Text(
             text = stage.label,
             style = MaterialTheme.typography.headlineLarge.copy(
                 fontWeight = FontWeight.Black,
-                fontSize = 36.sp
+                fontSize = 36.sp,
             ),
             color = if (stage.isUnlocked) Color.White else Color.DarkGray,
             modifier = Modifier
                 .align(Alignment.Center)
-                .offset(y = (-8).dp)
+                .offset(y = (-8).dp),
         )
     }
 }
